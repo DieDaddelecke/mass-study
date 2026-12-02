@@ -605,6 +605,11 @@ export interface Settings {
   duplex?: DuplexConfig;
   /** Housing programme: default of the buildings without their own (off when missing). */
   programme?: ProgrammeConfig;
+  /**
+   * Weights and thresholds of the floor-plan generator (cost of a plan, when to split a
+   * dwelling or add a stair core); unset values take DEFAULT_GENERATOR_WEIGHTS.
+   */
+  generator?: Partial<GeneratorWeights>;
   /** Residences (résidence étudiante / seniors), defaults when missing. */
   residenceRules?: Partial<ResidenceRules>;
   /** Office floors (bureaux), defaults when missing. */
@@ -755,4 +760,34 @@ export interface OfficeRules {
   areaPerLift: number;
   /** Ground floor entrance hall (hall d'accueil), width in grid modules. */
   lobbyModules: number;
+}
+
+/**
+ * Weights of the floor-plan generator (Soheyl 02.12.2026: adjustable in the generator diagram).
+ * Costs are counted in dwellings: a plan costs its dead area, its faulty dwellings and its
+ * distance from the unit mix / programme; the cheapest variant wins.
+ */
+export interface GeneratorWeights {
+  /** Dead area: one average dwelling of unused floor area costs this many dwellings. */
+  deadArea: number;
+  /** A dwelling below its façade minimum. */
+  facadeFail: number;
+  /** A dwelling from T3 without two orientations, or facing north only. */
+  orientationFail: number;
+  /** A dwelling without a door to a landing or corridor. */
+  accessFail: number;
+  /** A dwelling with too little façade for its area. */
+  facadeRatioFail: number;
+  /** A dwelling off its type's range but within the margin. */
+  inMargin: number;
+  /** A dwelling beyond its type's limit (area max + margin). */
+  overLimit: number;
+  /** Per dwelling storey: one dwelling per core away from the number given, or one core more. */
+  coreStep: number;
+  /** More stair cores are tried while the average dwelling exceeds the mix's by this factor. */
+  extraCoresAbove: number;
+  /** A large dwelling is split when the mix deviation (sum of share differences) drops this much. */
+  splitGain: number;
+  /** Depth of the hall carved at a corridor end so that both halves of a split dwelling reach it, m. */
+  hallDepth: number;
 }

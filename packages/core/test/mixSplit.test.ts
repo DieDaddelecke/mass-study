@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { analyzeMasses, defaultSettings, massLayouts, type Mass } from '../src/index.js';
+import {
+  analyzeMasses,
+  DEFAULT_GENERATOR_WEIGHTS,
+  defaultSettings,
+  massLayouts,
+  resolveGenerator,
+  type Mass,
+} from '../src/index.js';
 import { mass } from './helpers.js';
 
 // Soheyl 02.12.2026: no T3 / T4 in a U of deep wings – the gables and corners became one T5 of
@@ -55,5 +62,15 @@ describe('large dwellings split for the unit mix', () => {
     expect(st.cores.length).toBe(l.coresAdded!.chosen);
     expect(st.units.some((x) => x.typeId === 't3' || x.typeId === 't4')).toBe(true);
     expect(st.units.some((x) => x.typeId === 't5')).toBe(false);
+  });
+});
+
+describe('generator weights', () => {
+  it('defaults, and only valid values override them', () => {
+    expect(resolveGenerator({})).toEqual(DEFAULT_GENERATOR_WEIGHTS);
+    const g = resolveGenerator({ generator: { deadArea: 4, coreStep: -1, splitGain: Number.NaN } });
+    expect(g.deadArea).toBe(4);
+    expect(g.coreStep).toBe(DEFAULT_GENERATOR_WEIGHTS.coreStep);
+    expect(g.splitGain).toBe(DEFAULT_GENERATOR_WEIGHTS.splitGain);
   });
 });

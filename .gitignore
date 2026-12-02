@@ -11,3 +11,4 @@ playwright-report/
 .claude/
 __pycache__/
 *.pyc
+apps/web/.genbundle/

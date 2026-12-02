@@ -24,6 +24,7 @@ import {
   type VariantResult,
 } from './analysis.js';
 import { largestRemainder, unitMix } from './mix.js';
+import { resolveGenerator } from './generatorWeights.js';
 import {
   clearlyOffRange,
   programmeDeviation,
@@ -1711,6 +1712,7 @@ function layoutStorey(
   const residential = usage === 'wohnen' && mix.length > 0;
   const effAccess: AccessType = access;
   const rules = resolveUnitRules(settings);
+  const gw = resolveGenerator(settings);
   const fc: FacadeCtx = {
     req: (t) => requiredFacade(t, rules),
     width: (t, sides, extra = []) => minUnitWidth(t, sides, rules, extra),
@@ -2576,7 +2578,7 @@ function layoutStorey(
                 Math.abs(polygonArea(c.a) - ta.areaTarget) / ta.areaTarget +
                 Math.abs(polygonArea(c.b) - tb.areaTarget) / tb.areaTarget;
               if (
-                dev < base - 0.02 &&
+                dev < base - gw.splitGain &&
                 (!best || dev < best.dev - 1e-6 || (dev < best.dev + 1e-6 && fit < best.fit))
               )
                 best = { i, a: c.a, b: c.b, ...(c.hall ? { hall: c.hall } : {}), dev, fit };
@@ -2609,7 +2611,7 @@ function layoutStorey(
           a,
           b,
         }));
-        const HALL = 1.4;
+        const HALL = gw.hallDepth;
         for (const [s, e] of facadeOf(p, accessEdges).segments) {
           const l = Math.hypot(e[0] - s[0], e[1] - s[1]);
           if (l < 2 * DOOR - 0.4 || l > 3.2) continue;
@@ -3659,7 +3661,7 @@ export function massLayout(
   // a step away from the number given costs half a dwelling per dwelling storey, so does
   // each stair core more than the sections (tronçons) entered
   const storeys = first.storeys.filter((st) => st.usage === 'wohnen' && st.units.length).length;
-  const step = UNITS_PER_CORE_STEP * Math.max(1, storeys);
+  const step = resolveGenerator(settings).coreStep * Math.max(1, storeys);
   const cost = (l: MassLayout, n: number, extra: number) =>
     massLayoutCost(l, settings, first.totals.units) +
     step * (given === undefined ? 0 : Math.abs(n - given)) +
@@ -3714,7 +3716,7 @@ function tooLarge(l: MassLayout, settings: Settings): boolean {
   const shareSum = mix.reduce((s, t) => s + t.share, 0);
   if (!shareSum || !l.totals.units) return false;
   const avg = mix.reduce((s, t) => s + (t.share / shareSum) * t.areaTarget, 0);
-  return l.totals.unitArea / l.totals.units > avg * 1.15;
+  return l.totals.unitArea / l.totals.units > avg * resolveGenerator(settings).extraCoresAbove;
 }
 
 /**
@@ -3754,21 +3756,22 @@ function massLayoutCost(l: MassLayout, settings: Settings, perDwellings: number)
   const mix = settings.unitMix.filter((t) => t.share > 0 && t.areaTarget > 0);
   const shareSum = mix.reduce((s, t) => s + t.share, 0) || 1;
   const avg = mix.reduce((s, t) => s + (t.share / shareSum) * t.areaTarget, 0) || 60;
+  const g = resolveGenerator(settings);
   let dead = 0;
   let fails = 0;
   for (const st of l.storeys) {
     if (st.usage !== 'wohnen' || !st.units.length) continue;
     const here = st.units.filter((u) => u.duplex?.level !== 'nuit');
-    dead += (DEAD_AREA_WEIGHT * st.summary.openArea) / avg;
+    dead += (g.deadArea * st.summary.openArea) / avg;
     fails +=
-      here.filter((u) => !u.facadeOk).length +
+      g.facadeFail * here.filter((u) => !u.facadeOk).length +
       // single-aspect from T3 or north only, no access, too little façade for the area
-      here.filter((u) => u.orientationOk === false).length +
-      here.filter((u) => u.accessOk === false).length +
-      0.5 * here.filter((u) => u.facadeRatioOk === false).length +
+      g.orientationFail * here.filter((u) => u.orientationOk === false).length +
+      g.accessFail * here.filter((u) => u.accessOk === false).length +
+      g.facadeRatioFail * here.filter((u) => u.facadeRatioOk === false).length +
       // within the margin a dwelling is acceptable, beyond it is not
-      0.3 * here.filter((u) => u.outOfRange).length +
-      3 * offRange(st, settings.unitMix);
+      g.inMargin * here.filter((u) => u.outOfRange).length +
+      g.overLimit * offRange(st, settings.unitMix);
   }
   // off the housing programme, else off the unit mix of the settings
   let dev = l.programme?.deviation;
@@ -3784,9 +3787,6 @@ function massLayoutCost(l: MassLayout, settings: Settings, perDwellings: number)
   const n = l.totals.units;
   return n ? dead + ((fails + dev) / n) * perDwellings : Infinity;
 }
-
-/** Cost per dwelling storey of one dwelling per core more or fewer than given, in dwellings. */
-const UNITS_PER_CORE_STEP = 0.5;
 
 function massLayoutWith(
   mass: Mass,
@@ -3958,11 +3958,11 @@ const countsKey = (m: ReadonlyMap<string, number>) =>
  * takes, Soheyl 26.11.2026: « möglichst wenig tote Fläche ») per average dwelling, and one
  * dwelling per dwelling off its type's area range or below its façade minimum.
  */
-function storeyCost(st: StoreyLayout, avgTarget: number): number {
+function storeyCost(st: StoreyLayout, avgTarget: number, deadArea: number): number {
   const fails = st.units.filter(
     (u) => u.duplex?.level !== 'nuit' && (u.outOfRange || !u.facadeOk),
   ).length;
-  return (DEAD_AREA_WEIGHT * st.summary.openArea) / avgTarget + fails;
+  return (deadArea * st.summary.openArea) / avgTarget + fails;
 }
 
 /**
@@ -3976,9 +3976,6 @@ const offRange = (st: StoreyLayout, types: readonly UnitType[]): number =>
     const t = types.find((x) => x.id === u.typeId);
     return !t || clearlyOffRange(t, u.duplex?.totalArea ?? u.area);
   }).length;
-
-/** Dwellings of programme deviation one average dwelling of dead area is worth. */
-const DEAD_AREA_WEIGHT = 2.5;
 
 /**
  * Unit mixes to try on a storey: each programme entry favoured (×3) or left out, one type of a
@@ -4044,7 +4041,7 @@ function balanceProgramme(
     let list: Option[] = [
       {
         counts: storeyCounts(base),
-        cost: storeyCost(base, avg),
+        cost: storeyCost(base, avg, resolveGenerator(settings).deadArea),
         off: offRange(base, settings.unitMix),
       },
     ];
@@ -4061,7 +4058,7 @@ function balanceProgramme(
         continue;
       const o: Option = {
         counts: storeyCounts(l),
-        cost: storeyCost(l, avg),
+        cost: storeyCost(l, avg, resolveGenerator(settings).deadArea),
         off: offRange(l, settings.unitMix),
         mix: m,
       };
