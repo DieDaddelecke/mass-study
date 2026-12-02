@@ -126,7 +126,7 @@ describe('typology schedule and comparison', () => {
       'calculation',
       'comparison',
     ]);
-  });
+  }, 60_000); // more stair-core variants for spänner Zeilen (tronçons are a minimum)
 });
 
 describe('calculation steps', () => {

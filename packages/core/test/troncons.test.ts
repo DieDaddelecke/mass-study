@@ -79,7 +79,7 @@ describe('tronçons = stair cores', () => {
     expect(w?.data).toEqual({ actual: 1, required: 2 });
     m.typology.sections = 2;
     expect(analyzeProject(p).warnings.some((x) => x.code === 'tronconsEscape')).toBe(false);
-  });
+  }, 60_000); // two analyses, each trying more stair cores (tronçons are a minimum)
 });
 
 describe('stair cores stay in place on the attique', () => {

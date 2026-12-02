@@ -3664,7 +3664,7 @@ export function massLayout(
     massLayoutCost(l, settings, first.totals.units) +
     step * (given === undefined ? 0 : Math.abs(n - given)) +
     step * extra;
-  let best = { mass, cost: cost(first, given ?? 0, 0), n: given, extra: 0 };
+  let best = { mass, cost: cost(first, given ?? 0, 0), n: given, extra: 0, l: first };
   const withCores = (m: Mass, extra: number): Mass =>
     extra && m.typology.kind === 'zeile'
       ? { ...m, typology: { ...m.typology, sections: sections! + extra } }
@@ -3679,7 +3679,7 @@ export function massLayout(
     if (!l.totals.units) return false;
     const c = cost(l, n ?? 0, extra);
     if (c >= best.cost - 1e-6) return false;
-    best = { mass: variant, cost: c, n, extra };
+    best = { mass: variant, cost: c, n, extra, l };
     return true;
   };
   if (flex && given !== undefined)
@@ -3687,10 +3687,14 @@ export function massLayout(
       if (n >= 2 && !(spaenner && n > 4)) tryVariant(n, 0);
   // Tronçons are a minimum (Soheyl 02.12.2026): one or two stair cores more when the plans need
   // them – e.g. the traversant dwellings of a Zweispänner for the T3 / T4 of the programme
-  if (sections !== undefined && spaenner) {
-    const ns = new Set([best.n, ...(flex && spaenner ? [2] : [])]);
-    for (const n of ns) for (const extra of [1, 2]) if (!tryVariant(n, extra)) break;
-  }
+  // (only while the dwellings are too large for the mix: the Zweispänner is tried only when
+  // the cores added to the best number per core did not already fix that)
+  const mixSettings = programmeSettings(mass, settings);
+  if (sections !== undefined && spaenner)
+    for (const n of new Set([best.n, ...(flex ? [2] : [])])) {
+      if (!tooLarge(best.l, mixSettings)) break;
+      for (const extra of [1, 2]) if (!tryVariant(n, extra)) break;
+    }
   const change = {
     ...(best.n !== given && given !== undefined && best.n !== undefined
       ? { unitsPerCoreChange: { given, chosen: best.n } }
@@ -3699,6 +3703,18 @@ export function massLayout(
   };
   if (best.mass === mass) return resolveProgramme(mass, settings) ? full(mass) : first;
   return { ...full(best.mass), ...change };
+}
+
+/**
+ * Dwellings larger on average than the mix asks for (by 15 %): only then may more stair cores
+ * help (each core more makes the sections shorter); the other plans are not tried (time).
+ */
+function tooLarge(l: MassLayout, settings: Settings): boolean {
+  const mix = settings.unitMix.filter((t) => t.share > 0 && t.areaTarget > 0);
+  const shareSum = mix.reduce((s, t) => s + t.share, 0);
+  if (!shareSum || !l.totals.units) return false;
+  const avg = mix.reduce((s, t) => s + (t.share / shareSum) * t.areaTarget, 0);
+  return l.totals.unitArea / l.totals.units > avg * 1.15;
 }
 
 /**
