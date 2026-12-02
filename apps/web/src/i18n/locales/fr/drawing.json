@@ -130,7 +130,8 @@
     "outdoorStacked_other": "{{count}} espaces extérieurs ajoutés pour que les balcons et loggias se répètent d'un étage à l'autre.",
     "programme": "Programme",
     "programmeWhole": "obtenu / objectif, tout le bâtiment",
-    "perCoreChanged": "au lieu de {{given}} prévus : meilleur plan"
+    "perCoreChanged": "au lieu de {{given}} prévus : meilleur plan",
+    "coresAdded": "{{n}} cages d’escalier au lieu de {{given}} tronçons : meilleur plan"
   },
   "ridge": "faîtage"
 }

@@ -130,7 +130,8 @@
     "outdoorStacked_other": "{{count}} outdoor spaces added so that balconies and loggias repeat from storey to storey.",
     "programme": "Programme",
     "programmeWhole": "achieved / target, whole building",
-    "perCoreChanged": "instead of {{given}} given: better plan"
+    "perCoreChanged": "instead of {{given}} given: better plan",
+    "coresAdded": "{{n}} stair cores instead of {{given}} sections: better plan"
   },
   "ridge": "ridge"
 }

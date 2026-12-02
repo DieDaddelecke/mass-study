@@ -130,7 +130,8 @@
     "outdoorStacked_other": "{{count}} Außenräume ergänzt, damit sich Balkone und Loggien über die Etagen wiederholen.",
     "programme": "Programm",
     "programmeWhole": "Ist / Soll, ganzes Gebäude",
-    "perCoreChanged": "statt {{given}} vorgegeben: besserer Plan"
+    "perCoreChanged": "statt {{given}} vorgegeben: besserer Plan",
+    "coresAdded": "{{n}} Treppenhäuser statt {{given}} Tronçons: besserer Plan"
   },
   "ridge": "First"
 }

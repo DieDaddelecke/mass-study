@@ -115,6 +115,12 @@ export function FloorPlanLegend({
               ({t('fp.perCoreChanged', { given: m.unitsPerCoreChange.given })})
             </span>
           )}
+          {m.coresAdded && (
+            <span className="muted">
+              {' '}
+              ({t('fp.coresAdded', { n: m.coresAdded.chosen, given: m.coresAdded.given })})
+            </span>
+          )}
         </p>
       ))}
       {total > 0 || nuit > 0 ? (

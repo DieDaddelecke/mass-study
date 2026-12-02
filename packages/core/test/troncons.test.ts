@@ -32,16 +32,28 @@ const ACCESS: AccessType[] = [
   'mittelflur',
 ];
 
+// Soheyl 02.12.2026: for the spänner types the tronçons are a minimum – one or two cores more
+// when the plans need them (traversant dwellings), the same on every storey
+const SPAENNER_ACCESS: AccessType[] = ['zweispaenner', 'dreispaenner', 'vierspaenner'];
+
 describe('tronçons = stair cores', () => {
   for (const access of ACCESS)
     for (const sections of [2, 3, 4])
-      it(`${access}: ${sections} tronçons give ${sections} cores on every storey`, () => {
+      it(`${access}: ${sections} tronçons give ${SPAENNER_ACCESS.includes(access) ? 'at least ' : ''}${sections} cores on every storey`, () => {
         const m = mass(
           { kind: 'zeile', length: 67.48, depth: 14, sections, sectionOffset: 0 },
           { access },
         );
         const l = layoutOf(m);
-        for (const st of l.storeys) expect(st.cores).toHaveLength(sections);
+        const n = l.storeys[0]!.cores.length;
+        if (!SPAENNER_ACCESS.includes(access)) expect(n).toBe(sections);
+        else {
+          expect(n).toBeGreaterThanOrEqual(sections);
+          expect(n).toBeLessThanOrEqual(sections + 2);
+          if (n > sections) expect(l.coresAdded).toEqual({ given: sections, chosen: n });
+          else expect(l.coresAdded).toBeUndefined();
+        }
+        for (const st of l.storeys) expect(st.cores).toHaveLength(n);
       });
 
   it('staggered tronçons: one core in each', () => {

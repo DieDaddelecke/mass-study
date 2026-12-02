@@ -251,6 +251,11 @@ export interface MassLayout {
    * another number planned better: given and chosen.
    */
   unitsPerCoreChange?: { given: number; chosen: number };
+  /**
+   * Stair cores of a Zeile laid out beyond its sections (tronçons are a minimum, Soheyl
+   * 02.12.2026): sections given and cores chosen.
+   */
+  coresAdded?: { given: number; chosen: number };
   /** Target vs achieved of the building's housing programme (when it has one). */
   programme?: ProgrammeResult;
 }
@@ -2499,6 +2504,140 @@ function layoutStorey(
         }
         accessEdges = polygonEdges(access());
       }
+
+      // 4. the unit mix: a large dwelling whose type the storey has too many of (e.g. a T5 of
+      // 126 m² at the gable or in the corner of a deep wing) becomes two dwellings of the types
+      // it lacks, each with the orientations its type needs – a corner or gable is the only
+      // place a mono-oriented bar has for a T3 / T4 (Soheyl 02.12.2026)
+      // (spänner plans take their dwellings per landing from the library and their number of
+      // cores instead, see massLayout)
+      if (mix.length > 1 && !SPAENNER.includes(effAccess)) splitForMix();
+      function splitForMix() {
+        /** Type of a dwelling as it is (the nearest its façade allows, also off its range). */
+        const typeNow = (q: Polygon): UnitType => {
+          const ok = allowedFor(q);
+          return typeByArea(polygonArea(q), ok.length ? ok : mix, new Map()).type;
+        };
+        /** Type of a new part: one its façade allows, within the margins of its range. */
+        const fitType = (q: Polygon): UnitType | undefined => {
+          const ar = polygonArea(q);
+          return allowedFor(q)
+            .filter((t) => !clearlyOffRange(t, ar))
+            .sort((x, y) => Math.abs(ar - x.areaTarget) - Math.abs(ar - y.areaTarget))[0];
+        };
+        const target = (t: UnitType) => t.share / shareSum;
+        const deviation = (m: ReadonlyMap<string, number>) => {
+          const n = [...m.values()].reduce((a, b) => a + b, 0) || 1;
+          return mix.reduce((s, t) => s + Math.abs((m.get(t.id) ?? 0) / n - target(t)), 0);
+        };
+        const minPart = 2 * Math.min(...mix.map((t) => t.areaMin));
+        for (let round = 0; round < 24; round++) {
+          const types = new Map<number, UnitType>();
+          const counts = new Map<string, number>();
+          for (const k of live()) {
+            const t = typeNow(polys[k]!);
+            types.set(k, t);
+            counts.set(t.id, (counts.get(t.id) ?? 0) + 1);
+          }
+          const n = [...counts.values()].reduce((a, b) => a + b, 0);
+          if (!n) return;
+          const base = deviation(counts);
+          let best:
+            | { i: number; a: Polygon; b: Polygon; hall?: Polygon; dev: number; fit: number }
+            | undefined;
+          for (const i of live()) {
+            const p = polys[i]!;
+            const t = types.get(i);
+            // only a dwelling over its type's range (in the margin) of a type the storey has more of
+            // than it should – one sized by its row is left as planned
+            const ar = polygonArea(p);
+            if (
+              !t ||
+              ar < minPart ||
+              ar <= t.areaMax + 1e-6 ||
+              (counts.get(t.id) ?? 0) / n <= target(t) + 1e-9
+            )
+              continue;
+            for (const c of mixSplits(p)) {
+              const edges = c.hall ? polygonEdges([...access(), c.hall]) : accessEdges;
+              const part = (q: Polygon) =>
+                single([q]) && facadeOf(q, edges).length >= DOOR && !dark(q) && !tubeLike(q)
+                  ? fitType(q)
+                  : undefined;
+              const ta = part(c.a);
+              const tb = ta && part(c.b);
+              if (!ta || !tb) continue;
+              const m = new Map(counts);
+              m.set(t.id, m.get(t.id)! - 1);
+              m.set(ta.id, (m.get(ta.id) ?? 0) + 1);
+              m.set(tb.id, (m.get(tb.id) ?? 0) + 1);
+              const dev = deviation(m);
+              const fit =
+                Math.abs(polygonArea(c.a) - ta.areaTarget) / ta.areaTarget +
+                Math.abs(polygonArea(c.b) - tb.areaTarget) / tb.areaTarget;
+              if (
+                dev < base - 0.02 &&
+                (!best || dev < best.dev - 1e-6 || (dev < best.dev + 1e-6 && fit < best.fit))
+              )
+                best = { i, a: c.a, b: c.b, ...(c.hall ? { hall: c.hall } : {}), dev, fit };
+            }
+          }
+          if (!best) return;
+          polys[best.i] = simplify(best.a);
+          delete raw[best.i]!.type;
+          raw.push({ polys: [best.b], core: raw[best.i]!.core });
+          polys.push(simplify(best.b));
+          fac.push(facadeOf(best.b, facadeSegs).length);
+          alive.push(true);
+          if (best.hall) {
+            circulation.push({
+              kind: 'corridor',
+              polygon: best.hall,
+              area: polygonArea(best.hall),
+            });
+            accessEdges = polygonEdges(access());
+          }
+        }
+      }
+      /**
+       * Two dwellings out of one: straight party walls (both parts at the access), and party
+       * walls from the middle of a short access edge (the end of a corridor) with a small hall
+       * carved from the dwelling so that both reach it.
+       */
+      function mixSplits(p: Polygon): { a: Polygon; b: Polygon; hall?: Polygon }[] {
+        const out: { a: Polygon; b: Polygon; hall?: Polygon }[] = slabSplits(p).map(([a, b]) => ({
+          a,
+          b,
+        }));
+        const HALL = 1.4;
+        for (const [s, e] of facadeOf(p, accessEdges).segments) {
+          const l = Math.hypot(e[0] - s[0], e[1] - s[1]);
+          if (l < 2 * DOOR - 0.4 || l > 3.2) continue;
+          const d: Vec2 = [(e[0] - s[0]) / l, (e[1] - s[1]) / l];
+          let nn: Vec2 = [-d[1], d[0]];
+          const mid: Vec2 = [(s[0] + e[0]) / 2, (s[1] + e[1]) / 2];
+          if (!pointInPolygon([mid[0] + nn[0] * 0.05, mid[1] + nn[1] * 0.05], p))
+            nn = [-nn[0], -nn[1]];
+          const at = (q: Vec2, t: number, m: number): Vec2 => [
+            q[0] + d[0] * t + nn[0] * m,
+            q[1] + d[1] * t + nn[1] * m,
+          ];
+          const hall = intersection(
+            [p],
+            [normalizePolygon({ outer: [s, e, at(e, 0, HALL), at(s, 0, HALL)] })],
+          ).filter((q) => polygonArea(q) > 0.05);
+          if (hall.length !== 1) continue;
+          const big = 1e3;
+          const half = normalizePolygon({
+            outer: [at(mid, 0, -1), at(mid, big, -1), at(mid, big, big), at(mid, 0, big)],
+          });
+          const rest = difference([p], hall);
+          const a = intersection(rest, [half]).filter((q) => polygonArea(q) > 0.05);
+          const b = difference(rest, [half]).filter((q) => polygonArea(q) > 0.05);
+          if (a.length === 1 && b.length === 1) out.push({ a: a[0]!, b: b[0]!, hall: hall[0]! });
+        }
+        return out;
+      }
     }
     const accessNow = [...cores, ...circulation].map((c) => c.polygon);
     const accessNowEdges = polygonEdges(accessNow);
@@ -3507,34 +3646,71 @@ export function massLayout(
   const full = (m: Mass) => massLayoutWith(m, solids, settings, areaBasedDwellings, site);
   const access = resolveAccess(mass, settings);
   const given = givenUnitsPerCore(mass, access);
-  if (given === undefined || !resolveUnitRules(settings).unitsPerCoreFlex) return full(mass);
-  // the numbers per core are compared on plans without the programme's storey balancing (it
-  // takes the most time); the programme's deviation still counts. The best one is then planned
-  // in full.
+  const flex = given !== undefined && resolveUnitRules(settings).unitsPerCoreFlex;
+  const sections = extraCoreSections(mass);
+  if (!flex && (sections === undefined || !SPAENNER.includes(access))) return full(mass);
+  // the numbers per core (and of cores) are compared on plans without the programme's storey
+  // balancing (it takes the most time); the programme's deviation still counts. The best one
+  // is then planned in full.
   const quick = (m: Mass) =>
     massLayoutWith(m, solids, settings, areaBasedDwellings, site, { balance: false });
   const spaenner = SPAENNER.includes(access);
   const first = quick(mass);
-  // a step away from the number given costs half a dwelling per dwelling storey
+  // a step away from the number given costs half a dwelling per dwelling storey, so does
+  // each stair core more than the sections (tronçons) entered
   const storeys = first.storeys.filter((st) => st.usage === 'wohnen' && st.units.length).length;
-  const cost = (l: MassLayout, n: number) =>
+  const step = UNITS_PER_CORE_STEP * Math.max(1, storeys);
+  const cost = (l: MassLayout, n: number, extra: number) =>
     massLayoutCost(l, settings, first.totals.units) +
-    UNITS_PER_CORE_STEP * Math.max(1, storeys) * Math.abs(n - given);
-  let best = { mass, cost: cost(first, given), n: given };
-  for (const n of [given - 1, given + 1, given + 2]) {
-    if (n < 2 || (spaenner && n > 4)) continue;
-    const variant: Mass = {
-      ...mass,
-      unitsPerCore: n,
-      access: spaenner ? SPAENNER[n - 2]! : access,
-    };
+    step * (given === undefined ? 0 : Math.abs(n - given)) +
+    step * extra;
+  let best = { mass, cost: cost(first, given ?? 0, 0), n: given, extra: 0 };
+  const withCores = (m: Mass, extra: number): Mass =>
+    extra && m.typology.kind === 'zeile'
+      ? { ...m, typology: { ...m.typology, sections: sections! + extra } }
+      : m;
+  const variantOf = (n: number | undefined): Mass =>
+    n === undefined || n === given
+      ? mass
+      : { ...mass, unitsPerCore: n, access: spaenner ? SPAENNER[n - 2]! : access };
+  const tryVariant = (n: number | undefined, extra: number): boolean => {
+    const variant = withCores(variantOf(n), extra);
     const l = quick(variant);
-    if (!l.totals.units) continue;
-    const c = cost(l, n);
-    if (c < best.cost - 1e-6) best = { mass: variant, cost: c, n };
+    if (!l.totals.units) return false;
+    const c = cost(l, n ?? 0, extra);
+    if (c >= best.cost - 1e-6) return false;
+    best = { mass: variant, cost: c, n, extra };
+    return true;
+  };
+  if (flex && given !== undefined)
+    for (const n of [given - 1, given + 1, given + 2])
+      if (n >= 2 && !(spaenner && n > 4)) tryVariant(n, 0);
+  // Tronçons are a minimum (Soheyl 02.12.2026): one or two stair cores more when the plans need
+  // them – e.g. the traversant dwellings of a Zweispänner for the T3 / T4 of the programme
+  if (sections !== undefined && spaenner) {
+    const ns = new Set([best.n, ...(flex && spaenner ? [2] : [])]);
+    for (const n of ns) for (const extra of [1, 2]) if (!tryVariant(n, extra)) break;
   }
-  if (best.n === given) return resolveProgramme(mass, settings) ? full(mass) : first;
-  return { ...full(best.mass), unitsPerCoreChange: { given, chosen: best.n } };
+  const change = {
+    ...(best.n !== given && given !== undefined && best.n !== undefined
+      ? { unitsPerCoreChange: { given, chosen: best.n } }
+      : {}),
+    ...(best.extra ? { coresAdded: { given: sections!, chosen: sections! + best.extra } } : {}),
+  };
+  if (best.mass === mass) return resolveProgramme(mass, settings) ? full(mass) : first;
+  return { ...full(best.mass), ...change };
+}
+
+/**
+ * Sections (tronçons) of a residential Zeile that may get more stair cores: only when its
+ * sections are not staggered or edited one by one (their cores then sit in each section).
+ */
+function extraCoreSections(mass: Mass): number | undefined {
+  const t = mass.typology;
+  if (t.kind !== 'zeile' || (mass.usage ?? 'wohnen') !== 'wohnen') return undefined;
+  if (Math.abs(t.sectionOffset) > 1e-6 || Object.keys(mass.segmentOverrides ?? {}).length)
+    return undefined;
+  return Math.max(1, Math.round(t.sections));
 }
 
 const SPAENNER: readonly AccessType[] = ['zweispaenner', 'dreispaenner', 'vierspaenner'];
