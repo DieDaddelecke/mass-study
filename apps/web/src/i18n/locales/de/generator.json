@@ -1,0 +1,184 @@
+{
+  "title": "Generator-Diagramm",
+  "hint": "Knoten ziehen zum Verschieben, Hintergrund ziehen zum Bewegen, Mausrad zum Zoomen. Einen Draht von einem Ausgang (●) zu einem Parameter oder Eingang ziehen. Draht anklicken zum Entfernen. Jede Änderung rechnet Plan und 3D neu (Strg+Z macht rückgängig).",
+  "close": "Schließen",
+  "addNode": "Hinzufügen",
+  "resetLayout": "Anordnung zurücksetzen",
+  "resetWeights": "Generator-Standard",
+  "fit": "Alles zeigen",
+  "on": "aktiv",
+  "off": "überbrückt",
+  "wired": "per Draht gesteuert",
+  "unplugged": "ausgesteckt: zählt 0",
+  "plug": "Einstecken",
+  "unplug": "Ausstecken",
+  "removeWire": "Draht entfernen",
+  "removeNode": "Knoten löschen",
+  "more": "Flächen und Margen",
+  "less": "weniger",
+  "code": "Code",
+  "note": "Notiz oder Vorschlag",
+  "notePlaceholder": "Was dieser Knoten anders machen sollte, eine fehlende Beziehung …",
+  "select": "Einen Knoten anklicken, um zu sehen, was er rechnet.",
+  "liveTitle": "Was wirkt",
+  "live": "Regler, Drähte zu Parametern, eingesteckte Kriterien und überbrückbare Schritte wirken direkt auf den Generator. Die Reihenfolge der Schritte bleibt Code: eine neue Beziehung hier als Vorschlag notieren.",
+  "a": "a",
+  "b": "b",
+  "value": "Wert",
+  "range": "Bereich",
+  "units": "Wohnungen",
+  "dead": "Tote Fläche",
+  "cores": "Kerne",
+  "offRange": "Außerhalb",
+  "noLayout": "Kein Wohngebäude",
+  "role": {
+    "input": "Eingabe",
+    "step": "Schritt",
+    "criterion": "Kriterium",
+    "output": "Ergebnis"
+  },
+  "cycle": "Dieser Draht würde eine Schleife bilden.",
+  "taken": "Dieser Eingang hat schon einen Draht.",
+  "command": "Generator-Diagramm",
+  "node": {
+    "mix": {
+      "title": "Granulometrie",
+      "desc": "Anteile T1–T5, Flächen min / Ziel / max und Marge über dem Max (bindend)."
+    },
+    "facade": {
+      "title": "Fassadenregeln",
+      "desc": "Séjour ≥ 3,60 m, PMR-Zimmer ≥ 2,80 m, weitere Zimmer ≥ 2,50 m; ab T3 zwei Ausrichtungen. Büroregeln."
+    },
+    "library": {
+      "title": "Planbibliothek",
+      "desc": "Wohnungsgrundrisse des Büros, werden zuerst verwendet (±10 % entlang der Fassade, ±0,50 m Tiefe)."
+    },
+    "coresDim": {
+      "title": "Kernmaße",
+      "desc": "Kern (Treppe + Aufzug), Flur, Laubengang und Podest."
+    },
+    "upc": {
+      "title": "Wohnungen je Kern",
+      "desc": "Bereich für Laubengang, Mittelflur und Punkthaus. Schalter: die eingegebene Zahl ist eine Vorgabe (−1 / +1 / +2 werden probiert)."
+    },
+    "site": {
+      "title": "Grenzen und Straße",
+      "desc": "Nachbargrenzen (blinde Fassaden innerhalb des Sichtabstands) und Straßengrenzen, aus dem Grundstück."
+    },
+    "bars": {
+      "title": "Riegel bilden",
+      "desc": "Zerlegt jedes Geschoss in gerade Riegel (einer je Flügel eines L / U). Jeder Riegel wird für sich geplant."
+    },
+    "side": {
+      "title": "Zugangsseite",
+      "desc": "Wählt je Riegel die Seite von Podest / Flur / Laubengang: die gewichtete Summe der eingesteckten Kriterien gewinnt (Nord, Hof, Straße, blinde Grenze)."
+    },
+    "ncores": {
+      "title": "Kernzahl",
+      "desc": "Minimum aus Fluchtweg und Abschnittslänge des Zugangstyps, und aus dem Mix. Zeile: Tronçons sind ein Minimum."
+    },
+    "place": {
+      "title": "Kerne platzieren",
+      "desc": "Optimierung je Riegel: gleichmäßige Abschnitte gegen den Zug zu den Innenecken (ein Kern dort bedient zwei Flügel). Kriterien ein- oder ausstecken."
+    },
+    "plan": {
+      "title": "Riegel planen",
+      "desc": "Ein Schema je Zugangstyp: Spänner-Abschnitte aus der Bibliothek, Laubengang, Mittelflur, Punkthaus."
+    },
+    "rows": {
+      "title": "Typen je Reihe",
+      "desc": "Wählt die Mix-Typen, die jede Reihe am besten füllen; einseitige Reihen: T3+ nur am Giebel."
+    },
+    "fix": {
+      "title": "Bereinigen",
+      "desc": "Reste zum Nachbarn, zu wenig Fassade → zusammenlegen, ohne Tür → Flur oder zusammenlegen, zu groß → verkleinern."
+    },
+    "move": {
+      "title": "Kern in dunkle Ecke",
+      "desc": "Ein dunkles Reststück, groß genug für die Treppe (Innenecke eines L), bekommt den nächsten Kern."
+    },
+    "split": {
+      "title": "Teilen für den Mix",
+      "desc": "Eine zu große Wohnung eines überzähligen Typs wird zu zwei Wohnungen, wenn beide zulässig sind."
+    },
+    "type": {
+      "title": "Typ festlegen",
+      "desc": "Typ nach Fläche innerhalb der Marge, nur Typen, die die Fassade erlaubt."
+    },
+    "ref": {
+      "title": "Regelgeschoss",
+      "desc": "Das größte Wohngeschoss legt Riegel und Kerne fest; die anderen Geschosse (Attika) werden darin zugeschnitten."
+    },
+    "bal": {
+      "title": "Geschosse ausgleichen",
+      "desc": "Mit Programm: Geschosse dürfen verschieden sein, damit das Gebäude den Zielmix trifft."
+    },
+    "stack": {
+      "title": "Außenräume stapeln",
+      "desc": "Loggien und Balkone wiederholen sich über die Geschosse (ruhige Fassade)."
+    },
+    "var": {
+      "title": "Varianten",
+      "desc": "Plant das Gebäude mehrfach (Wohnungen je Kern −1/+1/+2, 1–2 Kerne mehr) und behält die billigste."
+    },
+    "cost": {
+      "title": "Kosten",
+      "desc": "Gewichtete Summe der eingesteckten Kriterien, gezählt in Wohnungen. Die billigste Variante gewinnt."
+    },
+    "out": {
+      "title": "Grundriss",
+      "desc": "Kerne, Flure und Wohnungen: Plan, 3D, Tabellen und Archicad folgen direkt."
+    }
+  },
+  "param": {
+    "generator_deadArea": "Tote Fläche",
+    "generator_facadeFail": "Fassade zu kurz",
+    "generator_orientationFail": "T3+ ohne 2 Ausrichtungen",
+    "generator_accessFail": "Ohne Zugang",
+    "generator_facadeRatioFail": "Fassade knapp zur Fläche",
+    "generator_inMargin": "Fläche in der Marge",
+    "generator_overLimit": "Fläche über der Grenze",
+    "generator_mixDeviation": "Abweichung vom Mix / Programm",
+    "generator_coreStep": "Kosten je Kern / Schritt",
+    "generator_extraCoresAbove": "Mehr Kerne ab Ø ×",
+    "generator_splitGain": "Mindestgewinn Mix",
+    "generator_hallDepth": "Vorraum am Flurende",
+    "generator_coreEven": "Gleichmäßige Abschnitte",
+    "generator_coreInnerCorner": "Innenecke",
+    "generator_accessNorth": "Zugang nach Norden",
+    "generator_accessCourtyard": "Zugang zur Hofseite",
+    "generator_accessStreet": "Zugang zur Straße",
+    "generator_accessBlind": "Zugang zur blinden Grenze",
+    "rules_livingMinFacade": "Séjour",
+    "rules_pmrBedroomMinFacade": "PMR-Zimmer",
+    "rules_bedroomMinFacade": "Weitere Zimmer",
+    "rules_facadeAreaRatio": "Fassade / Fläche",
+    "rules_facadeGrid": "Fassadenraster",
+    "rules_libraryStretch": "Streckung",
+    "rules_libraryDepthTolerance": "Tiefentoleranz",
+    "rules_unitsPerCoreMin": "Minimum",
+    "rules_unitsPerCoreMax": "Maximum",
+    "cores_coreWidth": "Kernbreite",
+    "cores_coreDepth": "Kerntiefe",
+    "cores_corridorWidth": "Flur",
+    "cores_galleryWidth": "Laubengang",
+    "cores_landingDepth": "Podest",
+    "mix_share": "Anteil",
+    "mix_areaMin": "min",
+    "mix_areaTarget": "Ziel",
+    "mix_areaMax": "max",
+    "mix_areaTolerance": "Marge"
+  },
+  "kind": {
+    "number": "Zahl",
+    "slider": "Regler",
+    "add": "Addition a + b",
+    "sub": "Subtraktion a − b",
+    "mul": "Produkt a × b",
+    "div": "Quotient a ÷ b",
+    "min": "Minimum",
+    "max": "Maximum",
+    "note": "Notiz"
+  },
+  "criteria": "eingesteckte Kriterien"
+}

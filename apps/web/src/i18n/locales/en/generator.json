@@ -1,0 +1,184 @@
+{
+  "title": "Generator diagram",
+  "hint": "Drag a node to move it, the background to pan, wheel to zoom. Drag a wire from an output (●) to a parameter or input. Click a wire to remove it. Every change recomputes plan and 3D (Ctrl+Z undoes).",
+  "close": "Close",
+  "addNode": "Add",
+  "resetLayout": "Reset layout",
+  "resetWeights": "Generator defaults",
+  "fit": "Fit",
+  "on": "on",
+  "off": "bypassed",
+  "wired": "driven by a wire",
+  "unplugged": "unplugged: counts 0",
+  "plug": "Plug in",
+  "unplug": "Unplug",
+  "removeWire": "Remove wire",
+  "removeNode": "Delete node",
+  "more": "areas and margins",
+  "less": "less",
+  "code": "Code",
+  "note": "Note or proposal",
+  "notePlaceholder": "What this node should do differently, a missing relation …",
+  "select": "Click a node to see what it computes.",
+  "liveTitle": "What is live",
+  "live": "Sliders, wires to parameters, plugged criteria and bypassable steps act directly on the generator. The order of the steps stays code: note a new relation here as a proposal.",
+  "a": "a",
+  "b": "b",
+  "value": "Value",
+  "range": "Range",
+  "units": "Dwellings",
+  "dead": "Dead area",
+  "cores": "Cores",
+  "offRange": "Off range",
+  "noLayout": "No residential building",
+  "role": {
+    "input": "Input",
+    "step": "Step",
+    "criterion": "Criterion",
+    "output": "Result"
+  },
+  "cycle": "This wire would close a loop.",
+  "taken": "This input already has a wire.",
+  "command": "Generator diagram",
+  "node": {
+    "mix": {
+      "title": "Unit mix",
+      "desc": "Shares T1–T5, areas min / target / max and the binding margin above max."
+    },
+    "facade": {
+      "title": "Façade rules",
+      "desc": "Living ≥ 3.60 m, PMR bedroom ≥ 2.80 m, other bedrooms ≥ 2.50 m; from T3 two orientations. Office rules."
+    },
+    "library": {
+      "title": "Plan library",
+      "desc": "Office dwelling plans, used first (±10 % along the façade, ±0.50 m depth)."
+    },
+    "coresDim": {
+      "title": "Core sizes",
+      "desc": "Core (stair + lift), corridor, gallery and landing."
+    },
+    "upc": {
+      "title": "Dwellings per core",
+      "desc": "Range for gallery, corridor and point block. Switch: the number entered is a preference (−1 / +1 / +2 are tried)."
+    },
+    "site": {
+      "title": "Boundaries and street",
+      "desc": "Neighbour boundaries (blind façades within the vue distance) and street boundaries, from the site."
+    },
+    "bars": {
+      "title": "Form the bars",
+      "desc": "Splits each storey into straight bars (one per wing of an L / U). Each bar is planned on its own."
+    },
+    "side": {
+      "title": "Access side",
+      "desc": "Chooses each bar’s side for landing / corridor / gallery: the weighted sum of the plugged criteria wins (north, courtyard, street, blind boundary)."
+    },
+    "ncores": {
+      "title": "Number of cores",
+      "desc": "Minimum from escape distance and section length of the access type, and from the mix. Zeile: tronçons are a minimum."
+    },
+    "place": {
+      "title": "Place the cores",
+      "desc": "Optimisation per bar: even sections against the pull of the inner corners (one core there serves two wings). Plug criteria in or out."
+    },
+    "plan": {
+      "title": "Plan the bars",
+      "desc": "One scheme per access type: spänner sections from the library, gallery, corridor, point block."
+    },
+    "rows": {
+      "title": "Types per row",
+      "desc": "Picks the mix types that fill each row best; single-aspect rows: T3+ only at gables."
+    },
+    "fix": {
+      "title": "Clean up",
+      "desc": "Leftovers to the neighbour, too little façade → merge, no door → corridor or merge, too large → shrink."
+    },
+    "move": {
+      "title": "Core into dark corner",
+      "desc": "A dark leftover large enough for the stair (inner corner of an L) gets the nearest core."
+    },
+    "split": {
+      "title": "Split for the mix",
+      "desc": "An oversized dwelling of an over-represented type becomes two, when both are valid."
+    },
+    "type": {
+      "title": "Set the type",
+      "desc": "Type by area within the margin, only types the façade allows."
+    },
+    "ref": {
+      "title": "Reference storey",
+      "desc": "The largest dwelling storey fixes bars and cores; the other storeys (attique) are cut from it."
+    },
+    "bal": {
+      "title": "Balance storeys",
+      "desc": "With a programme: storeys may differ so that the building meets its target mix."
+    },
+    "stack": {
+      "title": "Stack outdoor spaces",
+      "desc": "Loggias and balconies repeat over the storeys (coherent façade)."
+    },
+    "var": {
+      "title": "Variants",
+      "desc": "Plans the building several times (dwellings per core −1/+1/+2, 1–2 more cores) and keeps the cheapest."
+    },
+    "cost": {
+      "title": "Plan cost",
+      "desc": "Weighted sum of the plugged criteria, counted in dwellings. The cheapest variant wins."
+    },
+    "out": {
+      "title": "Plan",
+      "desc": "Cores, corridors and dwellings: plan, 3D, tables and Archicad follow directly."
+    }
+  },
+  "param": {
+    "generator_deadArea": "Dead area",
+    "generator_facadeFail": "Façade too short",
+    "generator_orientationFail": "T3+ without 2 orientations",
+    "generator_accessFail": "No access",
+    "generator_facadeRatioFail": "Tight façade / area",
+    "generator_inMargin": "Area in the margin",
+    "generator_overLimit": "Area over the limit",
+    "generator_mixDeviation": "Off the mix / programme",
+    "generator_coreStep": "Cost per core / step",
+    "generator_extraCoresAbove": "More cores from avg ×",
+    "generator_splitGain": "Min. mix gain",
+    "generator_hallDepth": "Hall at corridor end",
+    "generator_coreEven": "Even sections",
+    "generator_coreInnerCorner": "Inner corner",
+    "generator_accessNorth": "Access to the north",
+    "generator_accessCourtyard": "Access to the courtyard",
+    "generator_accessStreet": "Access to the street",
+    "generator_accessBlind": "Access to blind boundary",
+    "rules_livingMinFacade": "Living",
+    "rules_pmrBedroomMinFacade": "PMR bedroom",
+    "rules_bedroomMinFacade": "Other bedrooms",
+    "rules_facadeAreaRatio": "Façade / area",
+    "rules_facadeGrid": "Façade grid",
+    "rules_libraryStretch": "Stretch",
+    "rules_libraryDepthTolerance": "Depth tolerance",
+    "rules_unitsPerCoreMin": "Minimum",
+    "rules_unitsPerCoreMax": "Maximum",
+    "cores_coreWidth": "Core width",
+    "cores_coreDepth": "Core depth",
+    "cores_corridorWidth": "Corridor",
+    "cores_galleryWidth": "Gallery",
+    "cores_landingDepth": "Landing",
+    "mix_share": "share",
+    "mix_areaMin": "min",
+    "mix_areaTarget": "target",
+    "mix_areaMax": "max",
+    "mix_areaTolerance": "margin"
+  },
+  "kind": {
+    "number": "Number",
+    "slider": "Slider",
+    "add": "Add a + b",
+    "sub": "Subtract a − b",
+    "mul": "Multiply a × b",
+    "div": "Divide a ÷ b",
+    "min": "Minimum",
+    "max": "Maximum",
+    "note": "Note"
+  },
+  "criteria": "plugged criteria"
+}

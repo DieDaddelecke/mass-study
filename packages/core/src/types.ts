@@ -610,6 +610,8 @@ export interface Settings {
    * dwelling or add a stair core); unset values take DEFAULT_GENERATOR_WEIGHTS.
    */
   generator?: Partial<GeneratorWeights>;
+  /** Steps of the generator that are bypassed (unset: on). */
+  generatorSteps?: Partial<GeneratorSteps>;
   /** Residences (résidence étudiante / seniors), defaults when missing. */
   residenceRules?: Partial<ResidenceRules>;
   /** Office floors (bureaux), defaults when missing. */
@@ -692,6 +694,12 @@ export interface Project {
   sheets: unknown[];
   settings: Settings;
   constraints: Constraints;
+  /**
+   * Generator diagram (user nodes, wires, positions, notes): its wired values are written into
+   * the settings whenever it changes. Kept beside the settings so that moving a node does not
+   * lay the buildings out again.
+   */
+  generatorGraph?: GeneratorGraph;
 }
 
 // ---------------------------------------------------------------------------
@@ -790,4 +798,84 @@ export interface GeneratorWeights {
   splitGain: number;
   /** Depth of the hall carved at a corridor end so that both halves of a split dwelling reach it, m. */
   hallDepth: number;
+  /** Distance from the housing programme / unit mix (sum of share differences, per dwelling). */
+  mixDeviation: number;
+  /**
+   * Core placement along a bar (generator diagram, Soheyl 02.12.2026): evenly spaced sections
+   * (the placement before), and the pull of a bar end that meets another wing (inner corner of
+   * an L / U: one core there serves both wings). With `coreInnerCorner` 0 the cores stay evenly
+   * spaced.
+   */
+  coreEven: number;
+  coreInnerCorner: number;
+  /**
+   * Side of a bar that takes the access (landing, gallery, corridor cores): north (the default,
+   * dwellings facing south), the courtyard (concave side of an L / U), the street, or a
+   * neighbour boundary within the vue distance (blind façade). The side with the higher sum wins.
+   */
+  accessNorth: number;
+  accessCourtyard: number;
+  accessStreet: number;
+  accessBlind: number;
+}
+
+/**
+ * Steps of the floor-plan generator that the generator diagram can bypass (all on by default).
+ */
+export interface GeneratorSteps {
+  /** Step 3: the nearest stair moves into a dark leftover (inner corner of an L). */
+  darkCornerCore: boolean;
+  /** Step 4: an oversized dwelling of an over-represented type is split into two. */
+  splitForMix: boolean;
+  /** Spänner Zeile: one or two stair cores more while the dwellings are too large for the mix. */
+  extraCores: boolean;
+  /** Storeys balanced against the building's housing programme (when it has one). */
+  balanceProgramme: boolean;
+  /** Outdoor spaces repeated over the storeys (coherent façade). */
+  stackOutdoors: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Generator diagram
+// ---------------------------------------------------------------------------
+
+/** Kinds of the nodes the user adds to the generator diagram. */
+export type GraphNodeKind =
+  'number' | 'slider' | 'add' | 'sub' | 'mul' | 'div' | 'min' | 'max' | 'note';
+
+/** A node the user added to the generator diagram (a value, a calculation or a note). */
+export interface GraphNode {
+  id: string;
+  kind: GraphNodeKind;
+  label?: string;
+  /** Value of a number / slider; for a calculation the value of an unwired input b. */
+  value?: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  /** Text of a note. */
+  text?: string;
+}
+
+/**
+ * A wire of the generator diagram. Sources: a user node id or `param:<key>` (the current value
+ * of a parameter). Targets: `param:<key>` (the wire sets the parameter) or `<nodeId>:a` /
+ * `<nodeId>:b` (an input of a calculation).
+ */
+export interface GraphWire {
+  id: string;
+  from: string;
+  to: string;
+}
+
+/** The user's part of the generator diagram, stored with the project settings. */
+export interface GeneratorGraph {
+  nodes: GraphNode[];
+  wires: GraphWire[];
+  /** Criteria unplugged from the step they weigh in, with the weight they had (counts as 0). */
+  unplugged?: Record<string, number>;
+  /** Node positions on the canvas, px (built-in and user nodes). */
+  positions?: Record<string, [number, number]>;
+  /** Notes per node (also proposals of connections the generator does not have yet). */
+  notes?: Record<string, string>;
 }

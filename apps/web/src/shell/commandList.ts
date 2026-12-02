@@ -43,6 +43,7 @@ import {
   Trash,
   TriangleAlert,
   Undo2,
+  Workflow,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -290,6 +291,13 @@ export function getCommands(): Command[] {
       label: t('ribbon.constraints'),
       icon: Scale,
       run: () => shell.setDialog('constraints'),
+    }),
+    proj({
+      id: 'site.generatorDiagram',
+      group: 'site',
+      label: i18n.t('generator:command'),
+      icon: Workflow,
+      run: () => shell.setGeneratorOpen(!shell.generatorOpen),
     }),
     proj({
       id: 'site.autoStudy',

@@ -1,0 +1,184 @@
+{
+  "title": "Diagramme du générateur",
+  "hint": "Glisser un nœud pour le déplacer, le fond pour défiler, molette pour zoomer. Tirer un fil depuis un port de sortie (●) vers un paramètre ou une entrée. Cliquer un fil pour le retirer. Chaque modification recalcule le plan et la 3D (Ctrl+Z annule).",
+  "close": "Fermer",
+  "addNode": "Ajouter",
+  "resetLayout": "Disposition initiale",
+  "resetWeights": "Générateur par défaut",
+  "fit": "Tout afficher",
+  "on": "actif",
+  "off": "contourné",
+  "wired": "piloté par un fil",
+  "unplugged": "débranché : compte 0",
+  "plug": "Brancher",
+  "unplug": "Débrancher",
+  "removeWire": "Retirer le fil",
+  "removeNode": "Supprimer le nœud",
+  "more": "surfaces et marges",
+  "less": "moins",
+  "code": "Code",
+  "note": "Note ou proposition",
+  "notePlaceholder": "Ce que ce nœud devrait faire autrement, une relation manquante …",
+  "select": "Cliquer un nœud pour voir ce qu’il calcule.",
+  "liveTitle": "Ce qui agit",
+  "live": "Curseurs, fils vers des paramètres, critères branchés et étapes contournables agissent directement sur le générateur. L’ordre des étapes reste du code : une relation nouvelle se note ici comme proposition.",
+  "a": "a",
+  "b": "b",
+  "value": "Valeur",
+  "range": "Plage",
+  "units": "Logements",
+  "dead": "Surface perdue",
+  "cores": "Noyaux",
+  "offRange": "Hors plage",
+  "noLayout": "Aucun bâtiment de logements",
+  "role": {
+    "input": "Entrée",
+    "step": "Étape",
+    "criterion": "Critère",
+    "output": "Résultat"
+  },
+  "cycle": "Ce fil fermerait une boucle.",
+  "taken": "Cette entrée a déjà un fil.",
+  "command": "Diagramme du générateur",
+  "node": {
+    "mix": {
+      "title": "Granulométrie",
+      "desc": "Parts T1–T5, surfaces min / cible / max et marge au-dessus du max (bindante)."
+    },
+    "facade": {
+      "title": "Règles de façade",
+      "desc": "Séjour ≥ 3,60 m, chambre PMR ≥ 2,80 m, autres chambres ≥ 2,50 m ; dès T3 deux orientations. Règles du bureau."
+    },
+    "library": {
+      "title": "Bibliothèque de plans",
+      "desc": "Plans de logements du bureau, utilisés en premier (tolérance ±10 % le long de la façade, ±0,50 m en profondeur)."
+    },
+    "coresDim": {
+      "title": "Dimensions des noyaux",
+      "desc": "Noyau (escalier + ascenseur), couloir, coursive et palier."
+    },
+    "upc": {
+      "title": "Logements par palier",
+      "desc": "Plage pour coursive, couloir central et plot. Interrupteur : le nombre saisi est une préférence (−1 / +1 / +2 essayés)."
+    },
+    "site": {
+      "title": "Limites et voie",
+      "desc": "Limites séparatives (façades aveugles dans la distance de vue) et limites sur voie, depuis la parcelle."
+    },
+    "bars": {
+      "title": "Former les barres",
+      "desc": "Découpe chaque étage en barres droites (une par aile d’un L / U). Chaque barre est planifiée seule."
+    },
+    "side": {
+      "title": "Côté de la desserte",
+      "desc": "Choisit pour chaque barre le côté du palier / couloir / coursive : la somme pondérée des critères branchés gagne (nord, cour, rue, limite aveugle)."
+    },
+    "ncores": {
+      "title": "Nombre de noyaux",
+      "desc": "Minimum par distance d’évacuation et longueur de section du type d’accès, et selon le mix. Barre : les tronçons sont un minimum."
+    },
+    "place": {
+      "title": "Placer les noyaux",
+      "desc": "Optimisation par barre : sections régulières contre l’attraction des angles intérieurs (un noyau y dessert deux ailes). Branchez ou débranchez les critères."
+    },
+    "plan": {
+      "title": "Planifier les barres",
+      "desc": "Un schéma par type d’accès : sections de distributeurs depuis la bibliothèque, coursive, couloir central, plot."
+    },
+    "rows": {
+      "title": "Types par rangée",
+      "desc": "Choisit les types du mix qui remplissent le mieux chaque rangée ; rangées mono-orientées : T3+ seulement en pignon."
+    },
+    "fix": {
+      "title": "Corriger",
+      "desc": "Restes au voisin, trop peu de façade → fusion, sans porte → couloir ou fusion, trop grand → réduit."
+    },
+    "move": {
+      "title": "Noyau dans l’angle sombre",
+      "desc": "Un reste sombre assez grand pour l’escalier (angle intérieur d’un L) reçoit le noyau le plus proche."
+    },
+    "split": {
+      "title": "Diviser pour le mix",
+      "desc": "Un logement trop grand d’un type surreprésenté devient deux logements, si les deux sont valables."
+    },
+    "type": {
+      "title": "Fixer le type",
+      "desc": "Type selon la surface dans la marge, seulement les types que la façade permet."
+    },
+    "ref": {
+      "title": "Étage courant",
+      "desc": "Le plus grand étage de logements fixe barres et noyaux ; les autres étages (attique) sont découpés dedans."
+    },
+    "bal": {
+      "title": "Équilibrer les étages",
+      "desc": "Avec un programme : les étages peuvent différer pour que le bâtiment atteigne le mix cible."
+    },
+    "stack": {
+      "title": "Superposer les extérieurs",
+      "desc": "Loggias et balcons se répètent d’étage en étage (façade cohérente)."
+    },
+    "var": {
+      "title": "Variantes",
+      "desc": "Planifie le bâtiment plusieurs fois (logements par palier −1/+1/+2, 1–2 noyaux de plus) et garde la moins chère."
+    },
+    "cost": {
+      "title": "Coût du plan",
+      "desc": "Somme pondérée des critères branchés, comptée en logements. La variante la moins chère gagne."
+    },
+    "out": {
+      "title": "Plan",
+      "desc": "Noyaux, couloirs et logements : plan, 3D, tableaux et Archicad suivent directement."
+    }
+  },
+  "param": {
+    "generator_deadArea": "Surface perdue",
+    "generator_facadeFail": "Façade trop courte",
+    "generator_orientationFail": "T3+ sans 2 orientations",
+    "generator_accessFail": "Sans accès",
+    "generator_facadeRatioFail": "Façade juste / surface",
+    "generator_inMargin": "Surface dans la marge",
+    "generator_overLimit": "Surface hors limite",
+    "generator_mixDeviation": "Écart au mix / programme",
+    "generator_coreStep": "Coût par noyau / pas",
+    "generator_extraCoresAbove": "Plus de noyaux dès Ø ×",
+    "generator_splitGain": "Gain min. du mix",
+    "generator_hallDepth": "Hall en bout de couloir",
+    "generator_coreEven": "Sections régulières",
+    "generator_coreInnerCorner": "Angle intérieur",
+    "generator_accessNorth": "Desserte au nord",
+    "generator_accessCourtyard": "Desserte côté cour",
+    "generator_accessStreet": "Desserte côté rue",
+    "generator_accessBlind": "Desserte vers limite aveugle",
+    "rules_livingMinFacade": "Séjour",
+    "rules_pmrBedroomMinFacade": "Chambre PMR",
+    "rules_bedroomMinFacade": "Autres chambres",
+    "rules_facadeAreaRatio": "Façade / surface",
+    "rules_facadeGrid": "Trame de façade",
+    "rules_libraryStretch": "Étirement",
+    "rules_libraryDepthTolerance": "Tolérance profondeur",
+    "rules_unitsPerCoreMin": "Minimum",
+    "rules_unitsPerCoreMax": "Maximum",
+    "cores_coreWidth": "Largeur noyau",
+    "cores_coreDepth": "Profondeur noyau",
+    "cores_corridorWidth": "Couloir",
+    "cores_galleryWidth": "Coursive",
+    "cores_landingDepth": "Palier",
+    "mix_share": "part",
+    "mix_areaMin": "min",
+    "mix_areaTarget": "cible",
+    "mix_areaMax": "max",
+    "mix_areaTolerance": "marge"
+  },
+  "kind": {
+    "number": "Nombre",
+    "slider": "Curseur",
+    "add": "Addition a + b",
+    "sub": "Soustraction a − b",
+    "mul": "Produit a × b",
+    "div": "Quotient a ÷ b",
+    "min": "Minimum",
+    "max": "Maximum",
+    "note": "Note"
+  },
+  "criteria": "critères branchés"
+}

@@ -311,20 +311,23 @@ function dominant(runs: { from: number; to: number; s: Sample }[]): BoundaryKind
 export interface SiteEdges {
   /** Boundary pieces towards neighbouring parcels (limites séparatives). */
   party: Seg[];
+  /** Boundary pieces along a street (voie), for the access side of the bars. */
+  street?: Seg[];
   /** The site boundary (façades outside it stand on the neighbour's land). */
   boundary?: Polygon;
 }
 
-/** The neighbour boundaries of a site, for the layout (undefined when there are none). */
+/** The neighbour and street boundaries of a site, for the layout (undefined when there are none). */
 export function siteEdges(
   site: Site,
   surroundings?: Surroundings,
   buildings?: readonly Built[],
 ): SiteEdges | undefined {
-  const party = siteBoundaries(site, surroundings, buildings)
-    .filter((s) => s.kind === 'neighbour')
-    .map((s) => [s.a, s.b] as Seg);
-  return party.length ? { party, boundary: site.boundary } : undefined;
+  const all = siteBoundaries(site, surroundings, buildings);
+  const party = all.filter((s) => s.kind === 'neighbour').map((s) => [s.a, s.b] as Seg);
+  const street = all.filter((s) => s.kind === 'road').map((s) => [s.a, s.b] as Seg);
+  if (!party.length && !street.length) return undefined;
+  return { party, ...(street.length ? { street } : {}), boundary: site.boundary };
 }
 
 /** Minimum distance between a façade with windows and a neighbour boundary, m. */
