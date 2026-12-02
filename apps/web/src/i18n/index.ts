@@ -30,7 +30,7 @@ void i18n.use(initReactI18next).init({
   resources,
   lng: 'fr',
   fallbackLng: 'fr',
-  ns: ['common', 'shell', 'viewport', 'tools', 'newProject'],
+  ns: ['common', 'shell', 'viewport', 'tools', 'newProject', 'generator'],
   defaultNS: 'common',
   interpolation: { escapeValue: false },
   returnNull: false,

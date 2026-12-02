@@ -8,6 +8,7 @@ export * from './typologies.js';
 export * from './mix.js';
 export * from './programme.js';
 export * from './generatorWeights.js';
+export * from './generatorGraph.js';
 export * from './analysis.js';
 export * from './rules.js';
 export * from './checks.js';

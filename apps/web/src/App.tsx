@@ -28,6 +28,7 @@ import { DrawingView } from './drawings/DrawingView';
 import { TablesView } from './tables/TablesView';
 import { NewProjectDialog } from './newProject/NewProjectDialog';
 import { palaiseauDemo } from './demo/palaiseau';
+import { GeneratorPanel } from './generator/GeneratorPanel';
 
 // `?demo=palaiseau` loads an offline demo project (recorded real data).
 if (
@@ -56,6 +57,9 @@ if (
   // dev/screenshots: `&view=site|elevN|sectionA|axoSW…` opens a view directly
   const view = new URLSearchParams(window.location.search).get('view');
   if (view) useUiStore.getState().openView(view as ViewId);
+  // `&gen=1` opens the generator diagram
+  if (new URLSearchParams(window.location.search).get('gen'))
+    useShellStore.getState().setGeneratorOpen(true);
 }
 
 /**
@@ -76,6 +80,7 @@ export function App() {
   const newProjectOpen = useUiStore((s) => s.newProjectOpen);
   const leftOpen = useShellStore((s) => s.leftOpen);
   const inspectorOpen = useShellStore((s) => s.inspectorOpen);
+  const generatorOpen = useShellStore((s) => s.generatorOpen);
   useShortcuts();
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -88,7 +93,9 @@ export function App() {
 
   return (
     <Tooltip.Provider delayDuration={350} skipDelayDuration={150}>
-      <div className={`app${leftOpen ? ' has-left' : ''}${inspectorOpen ? ' has-right' : ''}`}>
+      <div
+        className={`app${leftOpen ? ' has-left' : ''}${inspectorOpen ? ' has-right' : ''}${generatorOpen && hasProject ? ' has-gen' : ''}`}
+      >
         {!hasProject ? (
           <StartScreen />
         ) : (
@@ -141,6 +148,7 @@ export function App() {
                 <KpiBar />
                 <WarningsPill />
               </div>
+              {generatorOpen && <GeneratorPanel />}
             </div>
           </>
         )}

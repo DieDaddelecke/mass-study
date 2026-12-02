@@ -16,6 +16,7 @@ import {
   Settings,
   Sun,
   Undo2,
+  Workflow,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -241,6 +242,7 @@ export function TopRight() {
   const { t } = useTranslation('shell');
   const setDialog = useShellStore((s) => s.setDialog);
   const acReady = useArchicadStore((s) => s.status === 'ready' && s.port !== undefined);
+  const generatorOpen = useShellStore((s) => s.generatorOpen);
   return (
     <div className="glass tb tb-right">
       <Tip label={acReady ? t('archicad:pill.ready') : t('status.archicad')}>
@@ -254,6 +256,12 @@ export function TopRight() {
         </button>
       </Tip>
       <FileMenu />
+      <IconButton
+        icon={Workflow}
+        label={i18n.t('generator:command')}
+        active={generatorOpen}
+        onClick={() => useShellStore.getState().setGeneratorOpen(!generatorOpen)}
+      />
       <span className="tb-sep" />
       <ThemeToggle />
       <IconButton

@@ -28,6 +28,8 @@ export interface ShellState {
   leftOpen: boolean;
   leftTab: LeftTab;
   inspectorOpen: boolean;
+  /** Generator diagram docked over the bottom of the view. */
+  generatorOpen: boolean;
   setDialog: (d: DialogId | null) => void;
   setError: (e: string | null) => void;
   setInfo: (i: string | null) => void;
@@ -36,6 +38,7 @@ export interface ShellState {
   setLeftOpen: (o: boolean) => void;
   setLeftTab: (t: LeftTab) => void;
   setInspectorOpen: (o: boolean) => void;
+  setGeneratorOpen: (o: boolean) => void;
 }
 
 export const useShellStore = create<ShellState>()((set) => ({
@@ -48,6 +51,7 @@ export const useShellStore = create<ShellState>()((set) => ({
   leftOpen: wideScreen(),
   leftTab: 'project',
   inspectorOpen: wideScreen(),
+  generatorOpen: false,
   setDialog: (dialog) => set({ dialog }),
   setError: (error) => set({ error }),
   setInfo: (info) => set({ info }),
@@ -56,4 +60,5 @@ export const useShellStore = create<ShellState>()((set) => ({
   setLeftOpen: (leftOpen) => set({ leftOpen }),
   setLeftTab: (leftTab) => set({ leftTab }),
   setInspectorOpen: (inspectorOpen) => set({ inspectorOpen }),
+  setGeneratorOpen: (generatorOpen) => set({ generatorOpen }),
 }));

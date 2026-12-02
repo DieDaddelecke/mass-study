@@ -24,7 +24,7 @@ import {
   type VariantResult,
 } from './analysis.js';
 import { largestRemainder, unitMix } from './mix.js';
-import { resolveGenerator } from './generatorWeights.js';
+import { resolveGenerator, resolveGeneratorSteps } from './generatorWeights.js';
 import {
   clearlyOffRange,
   programmeDeviation,
@@ -43,6 +43,9 @@ import {
   polygonDistance,
   offsetPolyline,
   pointInPolygon,
+  pointInRing,
+  pointSegmentDistance,
+  convexHull,
   overlapArea,
   orientedExtents,
   rect,
@@ -81,6 +84,7 @@ import type {
   AccessType,
   DuplexConfig,
   FacadeSide,
+  GeneratorWeights,
   Mass,
   Polygon,
   Project,
@@ -370,35 +374,153 @@ function barFrom(u: Vec2, region: Polygon[]): Bar | undefined {
 }
 
 /**
- * Bars whose far side (b = depth) faces a neighbour boundary more than their access side
- * (b = 0) are turned round: dwellings then get their windows on the open side.
+ * Access side of each bar (b = 0: landing, gallery, corridor cores). Each side is scored by the
+ * generator weights (generator diagram, Soheyl 02.12.2026): north (dwellings facing south, the
+ * frame's default), the courtyard (the concave side of an L / U, inside the convex hull of the
+ * storey), the street, and a neighbour boundary within the vue distance (that façade must stay
+ * blind). The bar is turned round when its far side scores higher. With the default weights only
+ * a blind far side turns a bar (as before).
  */
-function accessTowardsBlind(bars: Bar[], party: LayoutPass['party'], outline: Polygon[]): Bar[] {
-  if (!party) return bars;
-  const blind = blindFacades(
-    polygonEdges(outline),
-    outline,
-    party.segs,
-    party.distance,
-    party.site,
-  );
-  if (!blind.length) return bars;
+function orientBars(
+  bars: Bar[],
+  party: LayoutPass['party'],
+  outline: Polygon[],
+  gw: GeneratorWeights,
+): Bar[] {
+  if (!bars.length) return bars;
+  const blind =
+    party && party.segs.length && gw.accessBlind > 0
+      ? blindFacades(polygonEdges(outline), outline, party.segs, party.distance, party.site)
+      : [];
+  const hull =
+    gw.accessCourtyard > 0 && bars.length > 1
+      ? convexHull(outline.flatMap((p) => p.outer))
+      : undefined;
+  const street = gw.accessStreet > 0 ? (party?.street ?? []) : [];
+  if (!blind.length && !hull && !street.length) return bars;
+  const inOutline = (p: Vec2) => outline.some((o) => pointInPolygon(p, o));
   return bars.map((bar) => {
+    const { frame: f, length: L, depth: D } = bar;
+    // blind façade length on the access side (near) and the far side
     let near = 0;
     let far = 0;
     for (const [p, q] of blind) {
-      const [a0, b0] = toFrame(bar.frame, p);
-      const [a1, b1] = toFrame(bar.frame, q);
-      if (Math.abs(b1 - b0) > 0.1 || a1 < -0.1 || a0 > bar.length + 0.1) continue;
+      const [a0, b0] = toFrame(f, p);
+      const [a1, b1] = toFrame(f, q);
+      if (Math.abs(b1 - b0) > 0.1 || a1 < -0.1 || a0 > L + 0.1) continue;
       const l = Math.abs(a1 - a0);
       if (Math.abs(b0) < 0.3) near += l;
-      else if (Math.abs(b0 - bar.depth) < 0.3) far += l;
+      else if (Math.abs(b0 - D) < 0.3) far += l;
     }
-    if (far <= near + 1e-6) return bar;
-    const u: Vec2 = [-bar.frame.u[0], -bar.frame.u[1]];
-    const n: Vec2 = [-bar.frame.n[0], -bar.frame.n[1]];
-    return { ...bar, frame: { o: toWorld(bar.frame, bar.length, bar.depth), u, n } };
+    // courtyard and street: share of probe points beside each long side
+    const probes = [0.15, 0.3, 0.5, 0.7, 0.85].map((t) => t * L);
+    const share = (b: number, test: (p: Vec2) => boolean) =>
+      probes.filter((a) => test(toWorld(f, a, b))).length / probes.length;
+    const court = (p: Vec2) => !!hull && pointInRing(p, hull) && !inOutline(p);
+    const courtNear = hull ? share(-2, court) : 0;
+    const courtFar = hull ? share(D + 2, court) : 0;
+    const dStreet = (b: number) =>
+      Math.min(
+        ...probes.map((a) => {
+          const p = toWorld(f, a, b);
+          return Math.min(...street.map(([c, d]) => pointSegmentDistance(p, c, d)));
+        }),
+      );
+    const streetSide = street.length ? Math.sign(dStreet(D) - dStreet(0)) : 0;
+    // keep minus turn: each criterion in [-1, 1] for the access on b = 0
+    const north = -f.n[1];
+    const score =
+      gw.accessNorth * north +
+      gw.accessCourtyard * (courtNear - courtFar) +
+      gw.accessStreet * streetSide +
+      gw.accessBlind * Math.sign(near - far);
+    if (score >= -1e-9) return bar;
+    const u: Vec2 = [-f.u[0], -f.u[1]];
+    const n: Vec2 = [-f.n[0], -f.n[1]];
+    return { ...bar, frame: { o: toWorld(f, L, D), u, n } };
   });
+}
+
+/**
+ * Ends of a bar that meet another bar (a junction: the inner corner of an L / U, the foot of a
+ * T): probed just beyond each end, across the middle of the depth.
+ */
+function barJunctions(bars: readonly Bar[]): [boolean, boolean][] {
+  return bars.map((bar, i) => {
+    const others = bars.filter((_, j) => j !== i).flatMap((b) => b.region);
+    if (!others.length) return [false, false];
+    const D = bar.depth;
+    const end = (a0: number, a1: number) =>
+      overlapArea([rectPoly(bar.frame, [a0, D * 0.25, a1, D * 0.75])], others) > 0.05 * D;
+    return [end(-0.6, -0.1), end(bar.length + 0.1, bar.length + 0.6)];
+  });
+}
+
+/**
+ * Core centres along a bar as a small optimisation (generator diagram, Soheyl 02.12.2026):
+ * evenly spaced sections (`coreEven`: squared deviation of each section from L / n) against the
+ * pull of the bar's junction ends (`coreInnerCorner`: distance of the nearest core to the end,
+ * per section length). Cores keep a minimum spacing for the dwellings between them. Solved
+ * exactly on a 0.5 m grid (dynamic programming over the sorted centres).
+ */
+export function placeCoresInBar(
+  L: number,
+  n: number,
+  coreWidth: number,
+  junction: readonly [boolean, boolean],
+  wEven: number,
+  wCorner: number,
+): number[] {
+  const even = coreCentres(L, n);
+  if (n <= 0 || wCorner <= 0 || !(junction[0] || junction[1])) return even;
+  const S = L / n;
+  const step = 0.5;
+  const lo = coreWidth / 2;
+  const hi = L - coreWidth / 2;
+  if (hi <= lo) return even;
+  const xs: number[] = [];
+  for (let x = lo; x <= hi + 1e-9; x += step) xs.push(x);
+  const minGap = Math.min(S, coreWidth + 7);
+  const sq = (d: number) => (d / S) * (d / S);
+  const startCost = (x: number) =>
+    wEven * sq(x - S / 2) + (junction[0] ? (wCorner * (x - lo)) / S : 0);
+  const endCost = (x: number) =>
+    wEven * sq(L - x - S / 2) + (junction[1] ? (wCorner * (hi - x)) / S : 0);
+  // cost[k][i]: best cost with core k at xs[i]
+  let cost = xs.map(startCost);
+  const from: number[][] = [];
+  for (let k = 1; k < n; k++) {
+    const next = xs.map(() => Infinity);
+    const back = xs.map(() => -1);
+    for (let i = 0; i < xs.length; i++)
+      for (let j = 0; j < i; j++) {
+        const gap = xs[i]! - xs[j]!;
+        if (gap < minGap - 1e-9 || !Number.isFinite(cost[j]!)) continue;
+        const c = cost[j]! + wEven * sq(gap - S);
+        if (c < next[i]!) {
+          next[i] = c;
+          back[i] = j;
+        }
+      }
+    from.push(back);
+    cost = next;
+  }
+  let bi = -1;
+  let best = Infinity;
+  for (let i = 0; i < xs.length; i++) {
+    const c = cost[i]! + endCost(xs[i]!);
+    if (c < best - 1e-9) {
+      best = c;
+      bi = i;
+    }
+  }
+  if (bi < 0) return even;
+  const out = [xs[bi]!];
+  for (let k = from.length - 1; k >= 0; k--) {
+    bi = from[k]![bi]!;
+    out.unshift(xs[bi]!);
+  }
+  return out;
 }
 
 const unit = (dx: number, dy: number): Vec2 => {
@@ -1632,7 +1754,10 @@ export function storeyLayout(
   return layoutStorey(mass, solids, settings, access, party ? { party } : {}).layout;
 }
 
-/** Neighbour boundaries and the vue distance for the height of a mass (undefined: none). */
+/**
+ * Neighbour boundaries and the vue distance for the height of a mass, and the street boundaries
+ * (undefined: none). Without neighbour boundaries (or with the rules off) `segs` is empty.
+ */
 function partyOf(
   mass: Mass,
   solids: readonly StoreySolid[],
@@ -1640,13 +1765,16 @@ function partyOf(
   site?: SiteEdges,
 ): LayoutPass['party'] {
   const rules = resolveBoundaryRules(settings);
-  if (!site?.party.length || !rules.enabled) return undefined;
+  const party = rules.enabled ? (site?.party ?? []) : [];
+  const street = site?.street ?? [];
+  if (!party.length && !street.length) return undefined;
   let h = 0;
   for (const s of solids) if (s.aboveGround && s.massId === mass.id) h = Math.max(h, s.z1);
   return {
-    segs: site.party,
+    segs: party,
     distance: vueDistance(rules, h),
-    ...(site.boundary ? { site: site.boundary } : {}),
+    ...(site?.boundary && party.length ? { site: site.boundary } : {}),
+    ...(street.length ? { street } : {}),
   };
 }
 
@@ -1658,7 +1786,7 @@ interface LayoutPass {
   /** Séjours of the storey below (séjours and loggias stack). */
   below?: Polygon[];
   /** Neighbour boundaries: façades facing them within `distance` get no windows. */
-  party?: { segs: [Vec2, Vec2][]; distance: number; site?: Polygon };
+  party?: { segs: [Vec2, Vec2][]; distance: number; site?: Polygon; street?: [Vec2, Vec2][] };
   /**
    * Bars and core centres of the reference storey (Regelgeschoss): the storey is laid out in
    * the same frames with the same cores, clipped to its own footprint (attique, terraces), so
@@ -1713,6 +1841,7 @@ function layoutStorey(
   const effAccess: AccessType = access;
   const rules = resolveUnitRules(settings);
   const gw = resolveGenerator(settings);
+  const steps = resolveGeneratorSteps(settings);
   const fc: FacadeCtx = {
     req: (t) => requiredFacade(t, rules),
     width: (t, sides, extra = []) => minUnitWidth(t, sides, rules, extra),
@@ -1753,17 +1882,19 @@ function layoutStorey(
   const storeyOutline = union(solids.map((x) => normalizePolygon(x.footprint)));
   const frame = pass.frame;
   // with a reference storey: its bars (frames and extents), each clipped to this footprint;
-  // otherwise the access side (landing, gallery, corridor) towards a neighbour boundary when
-  // one long side must stay blind (no windows there), else north
+  // otherwise the access side (landing, gallery, corridor) by the weights of the generator:
+  // towards a neighbour boundary when one long side must stay blind (no windows there), the
+  // courtyard, the street, else north
   const bars = frame
     ? frame.bars.map((b) => ({
         ...b,
         region: intersection(b.region, storeyOutline).filter((q) => polygonArea(q) > 1e-3),
       }))
-    : accessTowardsBlind(
+    : orientBars(
         outlines.flatMap((p) => solidBars(mass, p)),
         pass.party,
         storeyOutline,
+        gw,
       );
   /** Region the cores and the circulation of a bar are cut to (the reference's when given). */
   const accessRegion = (bi: number): Polygon[] => frame?.bars[bi]?.region ?? bars[bi]!.region;
@@ -1792,6 +1923,20 @@ function layoutStorey(
   const coresPerBar = pinned
     ? pinned.map((p) => p.length)
     : distributeCores(bars, mass, effAccess, settings, dim, avgTarget);
+  // core places along the bars: evenly spaced, or pulled to the inner corners (generator weights)
+  const junctions = !pinned && residential && gw.coreInnerCorner > 0 ? barJunctions(bars) : [];
+  const placed = junctions.some(([a, b]) => a || b)
+    ? bars.map((b, i) =>
+        placeCoresInBar(
+          b.length,
+          coresPerBar[i]!,
+          Math.min(dim.coreWidth, b.length),
+          junctions[i]!,
+          gw.coreEven,
+          gw.coreInnerCorner,
+        ),
+      )
+    : undefined;
   const pins: number[][] = [];
   const plans: BarPlan[] = [];
   const moves: CoreMove[] = [];
@@ -1808,7 +1953,7 @@ function layoutStorey(
         coresPerBar[bi]!,
         pick,
         fc,
-        pinned?.[bi],
+        pinned?.[bi] ?? placed?.[bi],
         { peek, consume },
         mass.typology.kind === 'zeile',
       );
@@ -2381,7 +2526,7 @@ function layoutStorey(
       const cd = dim.coreDepth;
       const inside = (p: Polygon, host: Polygon) =>
         overlapArea([host], [p]) >= polygonArea(p) - 0.05;
-      for (const o of [...open]) {
+      for (const o of steps.darkCornerCore ? [...open] : []) {
         if (o.kind !== 'open' || o.area < sw * cd) continue;
         const hall = circulation.filter(
           (c) => c.kind !== 'lift' && shared(o.polygon, c.polygon) >= 2,
@@ -2513,7 +2658,7 @@ function layoutStorey(
       // place a mono-oriented bar has for a T3 / T4 (Soheyl 02.12.2026)
       // (spänner plans take their dwellings per landing from the library and their number of
       // cores instead, see massLayout)
-      if (mix.length > 1 && !SPAENNER.includes(effAccess)) splitForMix();
+      if (mix.length > 1 && !SPAENNER.includes(effAccess) && steps.splitForMix) splitForMix();
       function splitForMix() {
         /** Type of a dwelling as it is (the nearest its façade allows, also off its range). */
         const typeNow = (q: Polygon): UnitType => {
@@ -3650,7 +3795,13 @@ export function massLayout(
   const given = givenUnitsPerCore(mass, access);
   const flex = given !== undefined && resolveUnitRules(settings).unitsPerCoreFlex;
   const sections = extraCoreSections(mass);
-  if (!flex && (sections === undefined || !SPAENNER.includes(access))) return full(mass);
+  if (
+    !flex &&
+    (sections === undefined ||
+      !SPAENNER.includes(access) ||
+      !resolveGeneratorSteps(settings).extraCores)
+  )
+    return full(mass);
   // the numbers per core (and of cores) are compared on plans without the programme's storey
   // balancing (it takes the most time); the programme's deviation still counts. The best one
   // is then planned in full.
@@ -3692,7 +3843,7 @@ export function massLayout(
   // (only while the dwellings are too large for the mix: the Zweispänner is tried only when
   // the cores added to the best number per core did not already fix that)
   const mixSettings = programmeSettings(mass, settings);
-  if (sections !== undefined && spaenner)
+  if (sections !== undefined && spaenner && resolveGeneratorSteps(settings).extraCores)
     for (const n of new Set([best.n, ...(flex ? [2] : [])])) {
       if (!tooLarge(best.l, mixSettings)) break;
       for (const extra of [1, 2]) if (!tryVariant(n, extra)) break;
@@ -3785,7 +3936,7 @@ function massLayoutCost(l: MassLayout, settings: Settings, perDwellings: number)
   }
   // counts per dwelling, so that fewer, larger dwellings do not look better by number alone
   const n = l.totals.units;
-  return n ? dead + ((fails + dev) / n) * perDwellings : Infinity;
+  return n ? dead + ((fails + g.mixDeviation * dev) / n) * perDwellings : Infinity;
 }
 
 function massLayoutWith(
@@ -3880,7 +4031,8 @@ function massLayoutWith(
     return r.layout;
   });
   let planned = applyDuplex(mass, byStorey, settings, access, simplex, pins, party, frames);
-  if (programme && access !== 'reihenhaus' && opts.balance !== false)
+  const steps = resolveGeneratorSteps(settings);
+  if (programme && access !== 'reihenhaus' && opts.balance !== false && steps.balanceProgramme)
     planned = balanceProgramme(
       planned.map((st, k) => ({
         layout: st,
@@ -3899,7 +4051,7 @@ function massLayoutWith(
       sejours,
       baseSettings.unitMix,
     );
-  const storeys = stackOutdoors(stackCores(planned));
+  const storeys = steps.stackOutdoors ? stackOutdoors(stackCores(planned)) : stackCores(planned);
   const counts = new Map<string, LayoutTypeCount>();
   let units = 0;
   let unitArea = 0;
@@ -4302,10 +4454,11 @@ const layoutMemo = new WeakMap<
 
 function sameEdges(a?: SiteEdges, b?: SiteEdges): boolean {
   if (a === b) return true;
-  if (!a || !b || a.party.length !== b.party.length) return false;
-  return a.party.every(
-    ([p, q], i) => dist(p, b.party[i]![0]) < 1e-9 && dist(q, b.party[i]![1]) < 1e-9,
-  );
+  if (!a || !b) return false;
+  const same = (x: readonly [Vec2, Vec2][] = [], y: readonly [Vec2, Vec2][] = []) =>
+    x.length === y.length &&
+    x.every(([p, q], i) => dist(p, y[i]![0]) < 1e-9 && dist(q, y[i]![1]) < 1e-9);
+  return same(a.party, b.party) && same(a.street, b.street);
 }
 
 /** Area-based dwelling count for a living area (re-exported for the UI comparison note). */
