@@ -23,5 +23,6 @@ describe('site boundaries of the Palaiseau parcel (real cadastre + BD TOPO)', ()
     // the demo position (20 m away) keeps all windows
     const far = analyzeProject(palaiseauDemo()).layouts[0]!.storeys;
     expect(far.every((s) => !s.blindFacades)).toBe(true);
-  });
+    // two whole-project layouts: ~3 s locally, more on CI runners under coverage
+  }, 30_000);
 });

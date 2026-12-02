@@ -82,7 +82,7 @@ describe('floorPlan', () => {
       // ground floor: open commerce area with cores, no units
       const gf = floorPlan(p, solids, 0, layouts);
       expect(gf.items.filter((i) => i.kind === 'text')).toHaveLength(0);
-    });
+    }, 30_000); // blockrand lays out a closed ring: ~6 s locally already on main
 
   it('groups identical storeys', () => {
     const p = project({ kind: 'solitaer', length: 44, depth: 12 }, 'zweispaenner');
